@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>快樂狗行事曆</title>
+<style>
+:root {
+  --bg: #0b1019;
+  --surface: #111820;
+  --surface-2: #0d1420;
+  --border: #1a2230;
+  --text: #f0f0f0;
+  --text-2: #d0d0d0;
+  --text-dim: #888;
+  --text-muted: #555;
+  --green: #34d399;
+  --green-bg: #0a2e1a;
+  --green-border: #0d4025;
+  --blue: #4a9eff;
+  --blue-bg: #0f2640;
+  --blue-border: #1a3a5a;
+  --amber: #fbbf24;
+  --amber-bg: #2a1f00;
+  --amber-border: #5a4400;
+  --rose: #fb7185;
+  --rose-bg: #1a1015;
+  --rose-border: #3a1525;
+  --cyan: #22d3ee;
+  --cyan-bg: #0a2530;
+  --cyan-border: #0d3a4a;
+  --violet: #a78bfa;
+  --radius: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Noto Sans TC',sans-serif;background:var(--bg);color:var(--text-2);min-height:100vh;min-height:100dvh;overflow-x:hidden;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input,textarea{font-family:inherit;-webkit-appearance:none}
+
+/* Header */
+.header{padding:14px 16px 10px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:18px;font-weight:900;color:var(--text);letter-spacing:-.3px}
+.header h1 span{font-size:12px;color:var(--text-muted);font-weight:400;margin-left:4px}
+.gear-btn{background:none;border:none;color:var(--text-muted);font-size:20px;padding:4px}
+
+/* Nav */
+.cal-nav{display:flex;align-items:center;gap:8px;padding:12px 16px 8px}
+.cal-nav-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-size:18px;display:flex;align-items:center;justify-content:center}
+.cal-month{font-size:17px;font-weight:800;color:var(--text);flex:1;text-align:center}
+.cal-today-btn{padding:6px 12px;background:var(--cyan-bg);color:var(--cyan);border:1px solid var(--cyan-border);border-radius:6px;font-size:11px;font-weight:600}
+
+/* Calendar grid */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);margin:0 8px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.cal-wd{padding:6px 2px;text-align:center;font-size:10px;font-weight:700;color:var(--text-muted);background:var(--surface-2)}
+.cal-wd.we{color:#5a3030}
+.cal-cell{background:var(--bg);min-height:52px;padding:3px 4px;cursor:pointer;position:relative}
+.cal-cell:active{background:var(--surface)}
+.cal-cell.other{opacity:.25}
+.cal-cell.today{background:var(--cyan-bg)}
+.cal-cell.today .day{color:var(--cyan)}
+.cal-cell.sel{box-shadow:inset 0 0 0 2px var(--cyan)}
+.day{font-size:12px;font-weight:700;color:var(--text-dim)}
+.cal-cell.we .day{color:#6a3535}
+.cal-prev{font-size:9px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cal-prev .dot{display:inline-block;width:4px;height:4px;border-radius:50%;margin-right:2px;vertical-align:middle}
+
+/* Detail panel */
+.detail{background:var(--surface);border-top:1px solid var(--border);padding:16px;position:fixed;bottom:0;left:0;right:0;max-height:55vh;overflow-y:auto;z-index:10;border-radius:16px 16px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.4)}
+.detail-bar{width:36px;height:4px;background:#333;border-radius:2px;margin:0 auto 12px}
+.detail-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.detail-date{font-size:15px;font-weight:800;color:var(--text)}
+.detail-wd{font-size:12px;color:var(--text-dim);margin-left:6px;font-weight:400}
+.detail-close{background:none;border:none;color:#555;font-size:18px;padding:6px}
+
+/* Routine block */
+.r-block{padding:10px 12px;border-radius:8px;margin-bottom:10px}
+.r-block.daily{background:var(--amber-bg);border:1px solid var(--amber-border)}
+.r-block.weekly{background:var(--blue-bg);border:1px solid var(--blue-border)}
+.r-label{font-size:10px;font-weight:700;margin-bottom:6px}
+.r-block.daily .r-label{color:var(--amber)}
+.r-block.weekly .r-label{color:var(--blue)}
+.r-item{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.r-item:last-child{border-bottom:none}
+.r-chk{width:20px;height:20px;min-width:20px;border-radius:5px;border:1.5px solid var(--border);background:transparent;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:transparent}
+.r-chk.done{background:var(--green-bg);border-color:var(--green-border);color:var(--green)}
+.r-text{font-size:13px;color:var(--text-2);flex:1;min-width:0;word-break:break-word}
+.r-text.done{text-decoration:line-through;color:#555}
+
+/* Todo list */
+.todo-list{list-style:none;margin-bottom:10px}
+.todo-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}
+.todo-list li:last-child{border-bottom:none}
+.todo-text{flex:1;font-size:13px;color:var(--text-2);min-width:0;word-break:break-word}
+.todo-text.done{text-decoration:line-through;color:#555}
+.todo-from{font-size:9px;color:var(--cyan);background:var(--cyan-bg);padding:1px 5px;border-radius:3px;margin-left:2px;white-space:nowrap}
+.todo-del{background:none;border:1px solid var(--border);color:#888;font-size:11px;padding:4px 8px;border-radius:4px;flex-shrink:0}
+.todo-del:active{color:var(--rose);background:var(--rose-bg)}
+
+/* Add row */
+.add-row{display:flex;gap:6px}
+.add-input{flex:1;padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;outline:none;min-width:0}
+.add-input:focus{border-color:var(--cyan)}
+.add-input::placeholder{color:#444}
+.add-btn{padding:8px 14px;background:var(--cyan-bg);color:var(--cyan);border:1px solid var(--cyan-border);border-radius:6px;font-size:12px;font-weight:600;flex-shrink:0}
+
+/* Milestone in detail */
+.ms-item{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--rose-bg);border:1px solid var(--rose-border);border-radius:6px;margin-bottom:4px;font-size:12px}
+.ms-item .ms-icon{color:var(--rose);font-weight:700}
+.ms-item .ms-proj{color:var(--rose);font-weight:600}
+.ms-item .ms-text{color:var(--text-2);flex:1;min-width:0;word-break:break-word}
+
+/* Settings panel */
+.settings{padding:16px;display:none}
+.settings.open{display:block}
+.s-section{margin-bottom:20px}
+.s-title{font-size:12px;font-weight:700;color:var(--amber);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.s-title.blue{color:var(--blue)}
+.s-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.s-item:last-child{border-bottom:none}
+.s-item .s-text{flex:1;font-size:13px;color:var(--text-2);min-width:0;word-break:break-word}
+.s-item .s-del{background:none;border:1px solid var(--border);color:#888;font-size:11px;padding:3px 8px;border-radius:4px}
+.s-item .s-del:active{color:var(--rose);background:var(--rose-bg)}
+.s-item .day-tag{font-size:10px;padding:1px 5px;border-radius:3px;background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-border);margin-right:2px}
+.s-add{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.s-add input{flex:1;min-width:0;padding:8px 10px;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;outline:none}
+.s-add input::placeholder{color:#444}
+.s-add button{padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;border:1px solid;flex-shrink:0}
+.s-add button.amber{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-border)}
+.s-add button.blue{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-border)}
+.day-picker{display:flex;gap:4px;margin-bottom:6px;flex-wrap:wrap}
+.day-picker label{display:flex;align-items:center;gap:2px;padding:4px 8px;border-radius:4px;border:1px solid var(--border);font-size:11px;color:var(--text-dim);cursor:pointer}
+.day-picker input{accent-color:var(--blue);width:14px;height:14px}
+
+/* Bottom spacer when detail is open */
+.spacer{height:0;transition:height .2s}
+.spacer.open{height:55vh}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>快樂狗<span>行事曆</span></h1>
+  <button class="gear-btn" onclick="toggleSettings()">⚙</button>
+</div>
+
+<div id="settingsPanel" class="settings"></div>
+<div id="calArea"></div>
+<div class="spacer" id="spacer"></div>
+
+<script>
+const STORAGE_KEY="happy-dog-cal-v1";
+const DN=["一","二","三","四","五","六","日"];
+const DEFAULT={calendar:{},dailyRoutines:[],weeklyRoutines:[],routineChecks:{},notes:{}};
+let data,calY,calM,calSel=null,settingsOpen=false;
+
+(function(){const d=new Date();calY=d.getFullYear();calM=d.getMonth();})();
+
+function loadData(){try{const s=localStorage.getItem(STORAGE_KEY);if(s){data=JSON.parse(s);if(!data.calendar)data.calendar={};if(!data.dailyRoutines)data.dailyRoutines=[];if(!data.weeklyRoutines)data.weeklyRoutines=[];if(!data.routineChecks)data.routineChecks={};if(!data.notes)data.notes={};return;}}catch(e){}data=JSON.parse(JSON.stringify(DEFAULT));}
+function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(data));}
+function genId(){return "r"+Date.now()+Math.random().toString(36).slice(2,6);}
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+function dk(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
+function getTodos(k){return data.calendar[k]||[];}
+
+function getMilestones(dateKey){
+  const ms=[];
+  for(const proj in data.notes){
+    const items=data.notes[proj]?.milestones||[];
+    items.forEach(m=>{if(m.date===dateKey)ms.push({project:proj,text:m.text});});
+  }
+  return ms;
+}
+
+function getRS(dateKey){
+  const ps=dateKey.split("-");
+  const d=new Date(+ps[0],+ps[1]-1,+ps[2]);
+  let dow=d.getDay();dow=dow===0?6:dow-1;
+  let total=0,checked=0;
+  data.dailyRoutines.forEach((r,ri)=>{total++;if(data.routineChecks[dateKey+"::routine::"+ri])checked++;});
+  data.weeklyRoutines.forEach((r,ri)=>{if(r.days.includes(dow)){total++;if(data.routineChecks[dateKey+"::weekly::"+ri])checked++;}});
+  return {total,checked};
+}
+
+// ═══ CARRY FORWARD ═══
+function carryForward(){
+  const today=new Date();
+  const todayKey=dk(today.getFullYear(),today.getMonth(),today.getDate());
+  if(!data.calendar[todayKey])data.calendar[todayKey]=[];
+  const ex=new Set(data.calendar[todayKey].map(t=>t.text.trim()));
+  let c=0;
+  const keys=Object.keys(data.calendar).sort();
+  for(const key of keys){
+    if(key>=todayKey)continue;
+    const todos=data.calendar[key];if(!todos)continue;
+    todos.forEach(t=>{
+      const txt=t.text.trim();
+      if(!t.done&&txt&&!ex.has(txt)){
+        data.calendar[todayKey].push({id:genId(),text:txt,done:false,from:key});
+        ex.add(txt);c++;
+      }
+    });
+  }
+  if(c>0){
+    const carried=data.calendar[todayKey].filter(t=>t.from);
+    const manual=data.calendar[todayKey].filter(t=>!t.from);
+    carried.sort((a,b)=>a.text.localeCompare(b.text,'zh-TW'));
+    data.calendar[todayKey]=[...carried,...manual];
+    save();
+  }
+}
+
+// ═══ SETTINGS ═══
+function toggleSettings(){settingsOpen=!settingsOpen;render();}
+
+function renderSettings(){
+  const el=document.getElementById("settingsPanel");
+  if(!settingsOpen){el.className="settings";el.innerHTML="";return;}
+  el.className="settings open";
+  let h='';
+  // Daily
+  h+='<div class="s-section"><div class="s-title">🔁 每日例行事項 ('+data.dailyRoutines.length+')</div>';
+  data.dailyRoutines.forEach((r,ri)=>{
+    h+='<div class="s-item"><button class="s-del" onclick="data.dailyRoutines.splice('+ri+',1);save();render()">刪</button><span class="s-text" onclick="editDR('+ri+',this)">'+esc(r.text)+'</span></div>';
+  });
+  h+='<div class="s-add"><input id="drInp" placeholder="新增每日例行" onkeydown="if(event.key===\'Enter\')addDR()"><button class="amber" onclick="addDR()">新增</button></div></div>';
+
+  // Weekly
+  h+='<div class="s-section"><div class="s-title blue">📅 每週例行事項 ('+data.weeklyRoutines.length+')</div>';
+  data.weeklyRoutines.forEach((r,ri)=>{
+    const tags=r.days.map(d=>'<span class="day-tag">週'+DN[d]+'</span>').join("");
+    h+='<div class="s-item"><button class="s-del" onclick="data.weeklyRoutines.splice('+ri+',1);save();render()">刪</button><span class="s-text" onclick="editWR('+ri+',this)">'+tags+' '+esc(r.text)+'</span></div>';
+  });
+  h+='<div class="day-picker">';
+  DN.forEach((d,di)=>{h+='<label><input type="checkbox" id="wd_'+di+'"> 週'+d+'</label>';});
+  h+='</div>';
+  h+='<div class="s-add"><input id="wrInp" placeholder="新增每週例行" onkeydown="if(event.key===\'Enter\')addWR()"><button class="blue" onclick="addWR()">新增</button></div></div>';
+
+  el.innerHTML=h;
+}
+
+function addDR(){const inp=document.getElementById("drInp");if(!inp||!inp.value.trim())return;data.dailyRoutines.push({id:genId(),text:inp.value.trim()});save();render();}
+function addWR(){
+  const inp=document.getElementById("wrInp");if(!inp||!inp.value.trim())return;
+  const days=[];for(let i=0;i<7;i++){const cb=document.getElementById("wd_"+i);if(cb&&cb.checked)days.push(i);}
+  if(!days.length){alert("請至少選一天");return;}
+  data.weeklyRoutines.push({id:genId(),text:inp.value.trim(),days});save();render();
+}
+function editDR(i,el){
+  const old=data.dailyRoutines[i].text;
+  const inp=document.createElement("input");inp.value=old;inp.style.cssText="flex:1;padding:4px 8px;font-size:13px;background:var(--surface-2);border:1px solid var(--cyan);border-radius:4px;color:var(--text);outline:none";
+  const fin=()=>{const v=inp.value.trim();if(v)data.dailyRoutines[i].text=v;save();render();};
+  inp.onblur=fin;inp.onkeydown=e=>{if(e.key==="Enter")fin();};
+  el.replaceWith(inp);inp.focus();
+}
+function editWR(i,el){
+  const old=data.weeklyRoutines[i].text;
+  const inp=document.createElement("input");inp.value=old;inp.style.cssText="flex:1;padding:4px 8px;font-size:13px;background:var(--surface-2);border:1px solid var(--cyan);border-radius:4px;color:var(--text);outline:none";
+  const fin=()=>{const v=inp.value.trim();if(v)data.weeklyRoutines[i].text=v;save();render();};
+  inp.onblur=fin;inp.onkeydown=e=>{if(e.key==="Enter")fin();};
+  el.replaceWith(inp);inp.focus();
+}
+
+// ═══ CALENDAR ═══
+function renderCal(){
+  const el=document.getElementById("calArea");
+  const today=new Date(),fd=new Date(calY,calM,1),ld=new Date(calY,calM+1,0);
+  let sd=fd.getDay();sd=sd===0?6:sd-1;
+
+  let h='<div class="cal-nav"><button class="cal-nav-btn" onclick="calM--;if(calM<0){calM=11;calY--;}calSel=null;render()">‹</button>';
+  h+='<div class="cal-month">'+calY+' 年 '+(calM+1)+' 月</div>';
+  h+='<button class="cal-nav-btn" onclick="calM++;if(calM>11){calM=0;calY++;}calSel=null;render()">›</button>';
+  h+='<button class="cal-today-btn" onclick="const d=new Date();calY=d.getFullYear();calM=d.getMonth();calSel=dk(d.getFullYear(),d.getMonth(),d.getDate());render()">今天</button></div>';
+
+  h+='<div class="cal-grid">';
+  DN.forEach((w,i)=>{h+='<div class="cal-wd'+(i>=5?" we":"")+'">'+w+'</div>';});
+
+  // prev
+  const pl=new Date(calY,calM,0).getDate();
+  for(let i=0;i<sd;i++){const d=pl-sd+1+i,m=calM-1<0?11:calM-1,y=calM-1<0?calY-1:calY,k=dk(y,m,d);
+    h+='<div class="cal-cell other" onclick="calSel=\''+k+'\';render()"><div class="day">'+d+'</div></div>';}
+
+  // current
+  for(let d=1;d<=ld.getDate();d++){
+    const k=dk(calY,calM,d),isT=today.getFullYear()===calY&&today.getMonth()===calM&&today.getDate()===d;
+    const dow=(sd+d-1)%7,isW=dow>=5,isS=calSel===k,t=getTodos(k),ms=getMilestones(k),rs=getRS(k);
+    let cls="cal-cell";if(isT)cls+=" today";if(isW)cls+=" we";if(isS)cls+=" sel";
+    h+='<div class="'+cls+'" onclick="calSel=\''+k+'\';render()"><div class="day">'+d+'</div>';
+    // Routine status
+    if(rs.total>0){
+      if(rs.checked>=rs.total) h+='<div style="font-size:8px;color:var(--green);font-weight:700">✓例行</div>';
+      else h+='<div style="font-size:8px;color:var(--amber)"><span class="dot" style="background:var(--amber)"></span>'+rs.checked+'/'+rs.total+'</div>';
+    }
+    // Milestones
+    if(ms.length>0) h+='<div style="font-size:8px;color:var(--rose)"><span class="dot" style="background:var(--rose)"></span>'+ms.length+'日程</div>';
+    // Todos
+    if(t.length>0){
+      const undone=t.filter(x=>!x.done).length;
+      if(undone>0) h+='<div style="font-size:8px;color:var(--cyan)"><span class="dot" style="background:var(--cyan)"></span>'+undone+'待辦</div>';
+      else h+='<div style="font-size:8px;color:var(--green)">✓待辦</div>';
+    }
+    h+='</div>';
+  }
+
+  // next
+  const tc=sd+ld.getDate(),rem=(7-tc%7)%7;
+  for(let i=1;i<=rem;i++){const m=calM+1>11?0:calM+1,y=calM+1>11?calY+1:calY,k=dk(y,m,i);
+    h+='<div class="cal-cell other" onclick="calSel=\''+k+'\';render()"><div class="day">'+i+'</div></div>';}
+  h+='</div>';
+  el.innerHTML=h;
+
+  // Spacer
+  document.getElementById("spacer").className=calSel?"spacer open":"spacer";
+
+  // Detail
+  if(calSel) renderDetail();
+  else{const old=document.getElementById("detailPanel");if(old)old.remove();}
+}
+
+function renderDetail(){
+  let panel=document.getElementById("detailPanel");
+  if(!panel){panel=document.createElement("div");panel.id="detailPanel";panel.className="detail";document.body.appendChild(panel);}
+
+  const t=getTodos(calSel),ms=getMilestones(calSel),ps=calSel.split("-");
+  const dObj=new Date(+ps[0],+ps[1]-1,+ps[2]);
+  const wd=["日","一","二","三","四","五","六"][dObj.getDay()];
+  let dow=dObj.getDay();dow=dow===0?6:dow-1;
+
+  let h='<div class="detail-bar"></div>';
+  h+='<div class="detail-head"><div><span class="detail-date">'+calSel+'</span><span class="detail-wd">星期'+wd+'</span></div><button class="detail-close" onclick="calSel=null;render();const p=document.getElementById(\'detailPanel\');if(p)p.remove()">✕</button></div>';
+
+  // Milestones
+  if(ms.length>0){ms.forEach(m=>{h+='<div class="ms-item"><span class="ms-icon">📌</span><span class="ms-proj">'+esc(m.project)+'</span><span class="ms-text">'+esc(m.text)+'</span></div>';});}
+
+  // Daily routines
+  if(data.dailyRoutines.length>0){
+    h+='<div class="r-block daily"><div class="r-label">🔁 每日例行</div>';
+    data.dailyRoutines.forEach((r,ri)=>{
+      const ck=data.routineChecks[calSel+"::routine::"+ri]||false;
+      h+='<div class="r-item"><button class="r-chk'+(ck?" done":"")+'" onclick="data.routineChecks[\''+calSel+'::routine::'+ri+'\']=!data.routineChecks[\''+calSel+'::routine::'+ri+'\'];save();render()">'+(ck?"✓":"")+'</button><span class="r-text'+(ck?" done":"")+'">'+esc(r.text)+'</span></div>';
+    });
+    h+='</div>';
+  }
+
+  // Weekly routines
+  const wm=data.weeklyRoutines.filter(r=>r.days.includes(dow));
+  if(wm.length>0){
+    h+='<div class="r-block weekly"><div class="r-label">📅 每週例行（週'+DN[dow]+'）</div>';
+    wm.forEach(r=>{
+      const oi=data.weeklyRoutines.indexOf(r);
+      const ck=data.routineChecks[calSel+"::weekly::"+oi]||false;
+      h+='<div class="r-item"><button class="r-chk'+(ck?" done":"")+'" onclick="data.routineChecks[\''+calSel+'::weekly::'+oi+'\']=!data.routineChecks[\''+calSel+'::weekly::'+oi+'\'];save();render()">'+(ck?"✓":"")+'</button><span class="r-text'+(ck?" done":"")+'">'+esc(r.text)+'</span></div>';
+    });
+    h+='</div>';
+  }
+
+  // Todos
+  if(t.length>0){
+    h+='<ul class="todo-list">';
+    t.forEach((x,xi)=>{
+      h+='<li>';
+      h+='<button class="todo-del" onclick="event.stopPropagation();delTodo(\''+calSel+'\','+xi+')">刪</button>';
+      h+='<button class="r-chk'+(x.done?" done":"")+'" onclick="togTodo(\''+calSel+'\','+xi+')">'+(x.done?"✓":"")+'</button>';
+      h+='<span class="todo-text'+(x.done?" done":"")+'">'+esc(x.text);
+      if(x.from) h+='<span class="todo-from">← '+x.from+'</span>';
+      h+='</span></li>';
+    });
+    h+='</ul>';
+  } else if(ms.length===0&&data.dailyRoutines.length===0&&wm.length===0){
+    h+='<div style="color:#555;font-size:13px;padding:8px 0">尚無事項</div>';
+  }
+
+  // Add todo
+  h+='<div class="add-row"><input class="add-input" id="calInp" placeholder="新增待辦" onkeydown="if(event.key===\'Enter\')addTodo(\''+calSel+'\')"><button class="add-btn" onclick="addTodo(\''+calSel+'\')">新增</button></div>';
+
+  panel.innerHTML=h;
+}
+
+function addTodo(k){const inp=document.getElementById("calInp");if(!inp||!inp.value.trim())return;if(!data.calendar[k])data.calendar[k]=[];data.calendar[k].push({id:genId(),text:inp.value.trim(),done:false});save();render();}
+function togTodo(k,i){
+  if(!data.calendar[k]||!data.calendar[k][i])return;
+  const item=data.calendar[k][i];const nw=!item.done;item.done=nw;
+  const txt=item.text.trim();
+  if(nw){for(const dk2 in data.calendar){if(dk2===k)continue;data.calendar[dk2].forEach(t=>{if(!t.done&&t.text.trim()===txt)t.done=true;});}}
+  save();render();
+}
+function delTodo(k,i){if(data.calendar[k]){data.calendar[k].splice(i,1);if(!data.calendar[k].length)delete data.calendar[k];save();render();}}
+
+// ═══ RENDER ═══
+function render(){renderSettings();renderCal();}
+loadData();carryForward();render();
+</script>
+</body>
+</html>
